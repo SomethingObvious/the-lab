@@ -40,6 +40,18 @@ import { trash } from "./trash.ts";
 import { keyCheck } from "./tunnel.ts";
 import { fitTemplate, hunks, merge3, syncHome } from "./update.ts";
 
+// The tests and their servers make their folders inside one per-run folder that
+// is deleted when the run ends, since most tests never delete theirs.
+const scratch = mkdtempSync(join(tmpdir(), "lab-run-"));
+for (const k of ["TEMP", "TMP", "TMPDIR"]) env[k] = scratch;
+process.on("exit", () => {
+	try {
+		rmSync(scratch, { recursive: true, force: true, maxRetries: 5 });
+	} catch {
+		// A file a child still holds keeps it until the next cleanup of Temp.
+	}
+});
+
 // The value a test expects to be there, failing the test when it isn't.
 const present = <T>(x: T | null | undefined): T => {
 	assert.ok(x !== null && x !== undefined);
